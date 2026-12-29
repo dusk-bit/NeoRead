@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "./i18n";
-import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
   allColorPalettes,
   BUILTIN_COLOR_PALETTES,
@@ -13,13 +13,6 @@ import {
 import { Button } from "@neoread/ui/components/button";
 import { Checkbox } from "@neoread/ui/components/checkbox";
 import { Input } from "@neoread/ui/components/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@neoread/ui/components/select";
 import { Switch } from "@neoread/ui/components/switch";
 import { Tabs, TabsList, TabsTrigger } from "@neoread/ui/components/tabs";
 import { Textarea } from "@neoread/ui/components/textarea";
@@ -50,18 +43,105 @@ import {
 const BUILTIN_PALETTE_IDS = new Set(BUILTIN_COLOR_PALETTES.map((p) => p.id));
 const DEFAULT_PALETTE_VALUE = "__default__";
 
-function PaletteDots({ palette }: { palette: ColorPalette }) {
+const NATIVE_PREVIEW: Record<
+  "light" | "sepia" | "dark" | "black",
+  { chrome: string; paper: string; ink: string; accent: string; border: string }
+> = {
+  light: {
+    chrome: "#f4f4f4",
+    paper: "#ffffff",
+    ink: "#262626",
+    accent: "#1e1e1e",
+    border: "#e5e5e5",
+  },
+  sepia: {
+    chrome: "#eeede7",
+    paper: "#f7f6f2",
+    ink: "#1f1e1d",
+    accent: "#c2643e",
+    border: "#e2e1db",
+  },
+  dark: {
+    chrome: "#211e21",
+    paper: "#2f2c2f",
+    ink: "#e4dfda",
+    accent: "#e4dfda",
+    border: "#423e42",
+  },
+  black: {
+    chrome: "#141414",
+    paper: "#1b1b1b",
+    ink: "#e8e8e8",
+    accent: "#e4e4e4",
+    border: "#323232",
+  },
+};
+
+function PaletteSwatchCard({
+  label,
+  chrome,
+  paper,
+  ink,
+  accent,
+  border,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  chrome: string;
+  paper: string;
+  ink: string;
+  accent: string;
+  border: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
   return (
-    <span className="inline-flex items-center gap-1" aria-hidden="true">
-      <span
-        className="size-3 rounded-full border border-border"
-        style={{ backgroundColor: palette.colors.background }}
-      />
-      <span
-        className="size-3 rounded-full border border-border"
-        style={{ backgroundColor: palette.colors.accent }}
-      />
-    </span>
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`group flex flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors ${
+        selected
+          ? "border-primary bg-primary/8 ring-1 ring-primary/40"
+          : "border-border/80 bg-transparent hover:border-foreground/30 hover:bg-muted/40"
+      }`}
+    >
+      <div
+        className="relative flex h-11 w-full overflow-hidden rounded-md border p-1"
+        style={{ backgroundColor: chrome, borderColor: border }}
+        aria-hidden="true"
+      >
+        <div
+          className="flex h-full w-full flex-col justify-center gap-1 rounded-[4px] border px-2 py-1"
+          style={{ backgroundColor: paper, borderColor: border }}
+        >
+          <span
+            className="block h-1 w-3/4 rounded-full"
+            style={{ backgroundColor: ink, opacity: 0.85 }}
+          />
+          <span
+            className="block h-1 w-1/2 rounded-full"
+            style={{ backgroundColor: ink, opacity: 0.35 }}
+          />
+        </div>
+        <span
+          className="absolute right-2 bottom-2 size-2 rounded-full"
+          style={{ backgroundColor: accent }}
+        />
+        {selected && (
+          <span
+            className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full"
+            style={{ backgroundColor: accent, color: paper }}
+          >
+            <Check className="size-2.5 stroke-[3]" />
+          </span>
+        )}
+      </div>
+      <span className="truncate px-0.5 text-xs font-medium text-foreground">
+        {label}
+      </span>
+    </button>
   );
 }
 
@@ -78,13 +158,19 @@ function ColorPaletteSetting({
       ? "black"
       : resolved.mode;
   const expectedAppearance = resolved.mode === "dark" ? "dark" : "light";
-  const available = allColorPalettes(theme.customPalettes).filter(
+  const allForMode = allColorPalettes(theme.customPalettes).filter(
     (p) => p.appearance === expectedAppearance,
   );
+  const readingPalettes = allForMode.filter((p) => p.category !== "paseo");
+  const paseoPalettes = allForMode.filter((p) => p.category === "paseo");
   const active = resolveActiveColorPalette(resolved);
   const isCustomActive = !!active && !BUILTIN_PALETTE_IDS.has(active.id);
+  const [showMore, setShowMore] = useState(
+    () => active?.category === "paseo",
+  );
   const [importing, setImporting] = useState(false);
   const [draft, setDraft] = useState("");
+  const nativePreview = NATIVE_PREVIEW[slot];
 
   const selectPalette = (value: string) => {
     const next = { ...(theme.colorPalettes ?? {}) };
@@ -110,7 +196,11 @@ function ColorPaletteSetting({
     try {
       const parsed = parsePaletteImportJSON(draft);
       if (!parsed.length) {
-        toast.error(t("未找到有效的主题配色 JSON（需包含 id、name、appearance 与 8 个 #rrggbb 色值）"));
+        toast.error(
+          t(
+            "未找到有效的主题配色 JSON（需包含 id、name、appearance 与 8 个 #rrggbb 色值）",
+          ),
+        );
         return;
       }
       const merged = new Map<string, ColorPalette>();
@@ -136,11 +226,30 @@ function ColorPaletteSetting({
     }
   };
 
+  const renderPaletteCard = (palette: ColorPalette) => (
+    <PaletteSwatchCard
+      key={palette.id}
+      label={palette.name}
+      chrome={
+        palette.colors.chrome ??
+        (palette.appearance === "dark"
+          ? palette.colors.background
+          : palette.colors.raised)
+      }
+      paper={palette.colors.background}
+      ink={palette.colors.foreground}
+      accent={palette.colors.accent}
+      border={palette.colors.border}
+      selected={active?.id === palette.id}
+      onSelect={() => selectPalette(palette.id)}
+    />
+  );
+
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-3">
         <span id="color-palette-label" className="text-sm">
-          {t("配色方案")}
+          {t("阅读配色")}
         </span>
         <div className="flex items-center gap-1.5">
           {active && (
@@ -167,40 +276,6 @@ function ColorPaletteSetting({
               <Trash2 />
             </Button>
           )}
-          <Select
-            value={active?.id ?? DEFAULT_PALETTE_VALUE}
-            onValueChange={(value) => value && selectPalette(value)}
-          >
-            <SelectTrigger
-              size="sm"
-              aria-labelledby="color-palette-label"
-              className="settings-select min-w-[170px]"
-            >
-              <SelectValue>
-                {active ? (
-                  <span className="inline-flex items-center gap-2">
-                    <PaletteDots palette={active} />
-                    <span>{active.name}</span>
-                  </span>
-                ) : (
-                  t("默认")
-                )}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={DEFAULT_PALETTE_VALUE}>
-                {t("默认")}
-              </SelectItem>
-              {available.map((palette) => (
-                <SelectItem key={palette.id} value={palette.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <PaletteDots palette={palette} />
-                    <span>{palette.name}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Button
             type="button"
             size="sm"
@@ -212,13 +287,52 @@ function ColorPaletteSetting({
           </Button>
         </div>
       </div>
+
+      <div
+        role="group"
+        aria-labelledby="color-palette-label"
+        className="grid grid-cols-3 gap-2"
+      >
+        <PaletteSwatchCard
+          label={t("原生默认")}
+          chrome={nativePreview.chrome}
+          paper={nativePreview.paper}
+          ink={nativePreview.ink}
+          accent={nativePreview.accent}
+          border={nativePreview.border}
+          selected={!active}
+          onSelect={() => selectPalette(DEFAULT_PALETTE_VALUE)}
+        />
+        {readingPalettes.map(renderPaletteCard)}
+      </div>
+
+      {paseoPalettes.length > 0 && (
+        <div className="space-y-2 pt-0.5">
+          <button
+            type="button"
+            onClick={() => setShowMore((v) => !v)}
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ChevronDown
+              className={`size-3.5 transition-transform ${showMore ? "rotate-180" : ""}`}
+            />
+            {t("更多编辑器配色（Paseo）")}
+          </button>
+          {showMore && (
+            <div className="grid grid-cols-3 gap-2">
+              {paseoPalettes.map(renderPaletteCard)}
+            </div>
+          )}
+        </div>
+      )}
+
       {importing && (
         <div className="space-y-2 rounded-md border border-border bg-muted/40 p-2.5">
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.currentTarget.value)}
             rows={4}
-            placeholder='{"id":"my-theme","name":"My Theme","appearance":"dark","colors":{"background":"#1e1e2e","foreground":"#cdd6f4","raised":"#252538","control":"#313244","border":"#383a4f","accent":"#cba6f7","mutedForeground":"#a6adc8","ring":"#6c7086"}}'
+            placeholder='{"id":"my-theme","name":"My Theme","appearance":"dark","colors":{"chrome":"#1c1b19","background":"#272522","foreground":"#e2dcd1","raised":"#312e2a","control":"#3b3732","border":"#443f39","accent":"#d49b6a","mutedForeground":"#9e978b","ring":"#7a7267"}}'
             className="font-mono text-xs"
           />
           <div className="flex justify-end gap-2">

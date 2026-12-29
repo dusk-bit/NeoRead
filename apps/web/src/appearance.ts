@@ -100,13 +100,20 @@ export function applyDocumentTheme(theme: ThemePalette) {
   root.toggleAttribute("data-custom-palette", !!activePalette);
   if (activePalette) {
     const c = activePalette.colors;
+    const chrome =
+      c.chrome ??
+      (dark
+        ? `color-mix(in srgb, ${c.background} 76%, #000000)`
+        : c.raised);
     root.style.setProperty("--background", c.background);
     root.style.setProperty("--foreground", c.foreground);
-    root.style.setProperty("--card", c.raised);
+    // Match NeoRead's native hierarchy: cards blend with the paper tray while
+    // popovers/menus lift onto `raised` and the outer shell sits on `chrome`.
+    root.style.setProperty("--card", c.background);
     root.style.setProperty("--card-foreground", c.foreground);
     root.style.setProperty("--popover", c.raised);
     root.style.setProperty("--popover-foreground", c.foreground);
-    root.style.setProperty("--secondary", c.control);
+    root.style.setProperty("--secondary", c.raised);
     root.style.setProperty("--secondary-foreground", c.foreground);
     root.style.setProperty("--muted", c.raised);
     root.style.setProperty("--muted-foreground", c.mutedForeground);
@@ -121,10 +128,7 @@ export function applyDocumentTheme(theme: ThemePalette) {
     else root.style.removeProperty("--picked");
     root.style.setProperty("--tab-active", c.control);
     root.style.setProperty("--tab-active-border", c.border);
-    root.style.setProperty(
-      "--custom-app-chrome",
-      dark ? c.background : c.raised,
-    );
+    root.style.setProperty("--custom-app-chrome", chrome);
     root.style.setProperty("--custom-pdf-paper", c.background);
     root.style.setProperty("--custom-pdf-ink", c.foreground);
   } else {

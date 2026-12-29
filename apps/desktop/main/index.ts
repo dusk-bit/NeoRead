@@ -351,7 +351,10 @@ function windowBackground(appearance: unknown, palettes: unknown) {
     customPalettes: safeCustomPalettes(option("customPalettes")),
   });
   if (activePalette) {
-    return dark ? activePalette.colors.background : activePalette.colors.raised;
+    return (
+      activePalette.colors.chrome ??
+      (dark ? activePalette.colors.background : activePalette.colors.raised)
+    );
   }
   if (!dark) return mode === "sepia" ? "#eeede7" : "#ffffff";
   // Pure black keeps the neutral dark window; graphite is the default.

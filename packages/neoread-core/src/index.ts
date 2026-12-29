@@ -592,6 +592,8 @@ export interface CustomThemeColors {
   accent: string;
   mutedForeground: string;
   ring: string;
+  /** Optional outer window/sidebar shell tone; derived automatically if omitted. */
+  chrome?: string;
   destructive?: string;
   picked?: string;
 }
@@ -600,15 +602,212 @@ export interface ColorPalette {
   id: string;
   name: string;
   appearance: "light" | "dark";
+  /** Grouping hint for the appearance picker ("reading" shown first). */
+  category?: "reading" | "paseo";
   colors: CustomThemeColors;
 }
 
 export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
+  // Curated low-fatigue reading palettes (light)
+  {
+    id: "warm-parchment",
+    name: "暖羊皮纸",
+    appearance: "light",
+    category: "reading",
+    colors: {
+      chrome: "#e9dec8",
+      background: "#f5eedc",
+      foreground: "#2e261d",
+      raised: "#ece3cd",
+      control: "#e2d7bc",
+      border: "#dcd0b5",
+      accent: "#9e5430",
+      mutedForeground: "#6e6150",
+      ring: "#b58966",
+      destructive: "#b84032",
+      picked: "#3f7d58",
+    },
+  },
+  {
+    id: "matcha-paper",
+    name: "松烟豆沙绿",
+    appearance: "light",
+    category: "reading",
+    colors: {
+      chrome: "#dfe7dc",
+      background: "#edf2ea",
+      foreground: "#222c24",
+      raised: "#e3ebe0",
+      control: "#d6e1d2",
+      border: "#ccd8c8",
+      accent: "#3e6b53",
+      mutedForeground: "#58685b",
+      ring: "#7da08b",
+      destructive: "#b5423d",
+      picked: "#3b7a57",
+    },
+  },
+  {
+    id: "ivory-book",
+    name: "象牙棉纸",
+    appearance: "light",
+    category: "reading",
+    colors: {
+      chrome: "#efece5",
+      background: "#faf8f4",
+      foreground: "#24221f",
+      raised: "#f2efe8",
+      control: "#e7e3da",
+      border: "#e2ddd3",
+      accent: "#4f5d75",
+      mutedForeground: "#6e6a62",
+      ring: "#8e9aaf",
+      destructive: "#b8443a",
+      picked: "#3c7a5c",
+    },
+  },
+  {
+    id: "solarized-light",
+    name: "日光浅纸",
+    appearance: "light",
+    category: "reading",
+    colors: {
+      chrome: "#eee8d5",
+      background: "#fdf6e3",
+      foreground: "#36454a",
+      raised: "#f4edd9",
+      control: "#e8e0cc",
+      border: "#dfd7c3",
+      accent: "#2a7b88",
+      mutedForeground: "#5f7174",
+      ring: "#839496",
+      destructive: "#c0392b",
+      picked: "#4d8a3b",
+    },
+  },
+  {
+    id: "mist-paper",
+    name: "晨雾微蓝",
+    appearance: "light",
+    category: "reading",
+    colors: {
+      chrome: "#e7ecef",
+      background: "#f4f7f8",
+      foreground: "#1f2a30",
+      raised: "#ebf0f2",
+      control: "#dfe6ea",
+      border: "#d4dde2",
+      accent: "#3b6978",
+      mutedForeground: "#5b6b74",
+      ring: "#7f9aa6",
+      destructive: "#b84444",
+      picked: "#387c65",
+    },
+  },
+  // Curated low-fatigue reading palettes (dark)
+  {
+    id: "everforest-dark",
+    name: "Everforest 深青",
+    appearance: "dark",
+    category: "reading",
+    colors: {
+      chrome: "#232a2e",
+      background: "#2d353b",
+      foreground: "#dcd2bc",
+      raised: "#343f44",
+      control: "#3d484d",
+      border: "#475258",
+      accent: "#a7c080",
+      mutedForeground: "#9da9a0",
+      ring: "#7a8478",
+      destructive: "#e67e80",
+      picked: "#83c092",
+    },
+  },
+  {
+    id: "warm-charcoal",
+    name: "温润暖炭",
+    appearance: "dark",
+    category: "reading",
+    colors: {
+      chrome: "#1c1b19",
+      background: "#272522",
+      foreground: "#e2dcd1",
+      raised: "#312e2a",
+      control: "#3b3732",
+      border: "#443f39",
+      accent: "#d49b6a",
+      mutedForeground: "#9e978b",
+      ring: "#7a7267",
+      destructive: "#e07a6f",
+      picked: "#8ab893",
+    },
+  },
+  {
+    id: "gruvbox-dark",
+    name: "Gruvbox 暖褐",
+    appearance: "dark",
+    category: "reading",
+    colors: {
+      chrome: "#1d2021",
+      background: "#282828",
+      foreground: "#e6d6b5",
+      raised: "#32302f",
+      control: "#3c3836",
+      border: "#48423e",
+      accent: "#d69952",
+      mutedForeground: "#a89984",
+      ring: "#7c6f64",
+      destructive: "#e06c65",
+      picked: "#a9b665",
+    },
+  },
+  {
+    id: "nordic-slate",
+    name: "松林夜读",
+    appearance: "dark",
+    category: "reading",
+    colors: {
+      chrome: "#242933",
+      background: "#2e3440",
+      foreground: "#e0e5ee",
+      raised: "#363d4b",
+      control: "#3f4758",
+      border: "#485164",
+      accent: "#88c0d0",
+      mutedForeground: "#9aa5b8",
+      ring: "#6b778d",
+      destructive: "#df7a82",
+      picked: "#a3be8c",
+    },
+  },
+  {
+    id: "deep-ink",
+    name: "墨韵深夜",
+    appearance: "dark",
+    category: "reading",
+    colors: {
+      chrome: "#111214",
+      background: "#191b1e",
+      foreground: "#d6d8dc",
+      raised: "#22252a",
+      control: "#2b2f36",
+      border: "#343942",
+      accent: "#c5a572",
+      mutedForeground: "#8c929c",
+      ring: "#606670",
+      destructive: "#d97373",
+      picked: "#7fb38a",
+    },
+  },
+  // Paseo / editor palettes (with proper chrome depth)
   {
     id: "catppuccin-mocha",
     name: "Catppuccin Mocha",
     appearance: "dark",
+    category: "paseo",
     colors: {
+      chrome: "#181825",
       background: "#1e1e2e",
       foreground: "#cdd6f4",
       raised: "#252538",
@@ -625,7 +824,9 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     id: "tokyo-night",
     name: "Tokyo Night",
     appearance: "dark",
+    category: "paseo",
     colors: {
+      chrome: "#13141c",
       background: "#1a1b26",
       foreground: "#c0caf5",
       raised: "#202230",
@@ -642,7 +843,9 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     id: "rose-pine",
     name: "Rose Pine",
     appearance: "dark",
+    category: "paseo",
     colors: {
+      chrome: "#13111c",
       background: "#191724",
       foreground: "#e0def4",
       raised: "#1f1d2e",
@@ -659,7 +862,9 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     id: "kanagawa-wave",
     name: "Kanagawa Wave",
     appearance: "dark",
+    category: "paseo",
     colors: {
+      chrome: "#16161d",
       background: "#1f1f28",
       foreground: "#dcd7ba",
       raised: "#252530",
@@ -676,7 +881,9 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     id: "catppuccin-latte",
     name: "Catppuccin Latte",
     appearance: "light",
+    category: "paseo",
     colors: {
+      chrome: "#e6e9ef",
       background: "#eff1f5",
       foreground: "#4c4f69",
       raised: "#e6e9ef",
@@ -727,6 +934,7 @@ export function safeColorPalette(value: unknown): ColorPalette | undefined {
     accent: c.accent,
     mutedForeground: c.mutedForeground,
     ring: c.ring,
+    ...(validBrandColor(c.chrome) ? { chrome: c.chrome } : {}),
     ...(validBrandColor(c.destructive) ? { destructive: c.destructive } : {}),
     ...(validBrandColor(c.picked) ? { picked: c.picked } : {}),
   };

@@ -207,21 +207,60 @@ it("follows live system changes and unsubscribes on unmount", () => {
   expect(listeners.size).toBe(0);
 });
 
-it("applies built-in Paseo palettes and clears them cleanly when reverting to default", () => {
+it("applies built-in reading and Paseo palettes with chrome depth and clears cleanly", () => {
   const style = document.documentElement.style;
   applyDocumentTheme({
     ...defaultTheme,
     mode: "dark",
     pdfDarkContrast: "soft",
-    colorPalettes: { dark: "catppuccin-mocha" },
+    colorPalettes: { dark: "everforest-dark" },
   });
   expect(document.documentElement.hasAttribute("data-custom-palette")).toBe(
     true,
   );
-  expect(style.getPropertyValue("--background")).toBe("#1e1e2e");
-  expect(style.getPropertyValue("--foreground")).toBe("#cdd6f4");
-  expect(style.getPropertyValue("--brand")).toBe("#cba6f7");
-  expect(style.getPropertyValue("--custom-pdf-paper")).toBe("#1e1e2e");
+  expect(style.getPropertyValue("--background")).toBe("#2d353b");
+  expect(style.getPropertyValue("--card")).toBe("#2d353b");
+  expect(style.getPropertyValue("--popover")).toBe("#343f44");
+  expect(style.getPropertyValue("--custom-app-chrome")).toBe("#232a2e");
+  expect(style.getPropertyValue("--foreground")).toBe("#dcd2bc");
+  expect(style.getPropertyValue("--brand")).toBe("#a7c080");
+  expect(style.getPropertyValue("--custom-pdf-paper")).toBe("#2d353b");
+
+  // Light reading palette sets both paper background and distinct outer chrome.
+  applyDocumentTheme({
+    ...defaultTheme,
+    mode: "light",
+    colorPalettes: { light: "warm-parchment" },
+  });
+  expect(style.getPropertyValue("--background")).toBe("#f5eedc");
+  expect(style.getPropertyValue("--custom-app-chrome")).toBe("#e9dec8");
+  expect(style.getPropertyValue("--brand")).toBe("#9e5430");
+
+  // Imported dark palette without explicit chrome derives a darker shell automatically.
+  applyDocumentTheme({
+    ...defaultTheme,
+    mode: "dark",
+    pdfDarkContrast: "soft",
+    colorPalettes: { dark: "imported-dark" },
+    customPalettes: [
+      {
+        id: "imported-dark",
+        name: "Imported Dark",
+        appearance: "dark",
+        colors: {
+          background: "#262830",
+          foreground: "#e2e4ea",
+          raised: "#2f323d",
+          control: "#393d4a",
+          border: "#444959",
+          accent: "#88aacc",
+          mutedForeground: "#9aa0b0",
+          ring: "#6c7285",
+        },
+      },
+    ],
+  });
+  expect(style.getPropertyValue("--custom-app-chrome")).toContain("color-mix(");
 
   // User brand override still takes priority over the palette's default accent.
   applyDocumentTheme({
@@ -232,6 +271,7 @@ it("applies built-in Paseo palettes and clears them cleanly when reverting to de
     brandColors: { dark: "#7aa2f7" },
   });
   expect(style.getPropertyValue("--brand")).toBe("#7aa2f7");
+  expect(style.getPropertyValue("--custom-app-chrome")).toBe("#181825");
 
   // Switching back to default clears all custom palette properties.
   applyDocumentTheme({ ...defaultTheme, mode: "dark", pdfDarkContrast: "soft" });
@@ -239,6 +279,7 @@ it("applies built-in Paseo palettes and clears them cleanly when reverting to de
     false,
   );
   expect(style.getPropertyValue("--background")).toBe("");
+  expect(style.getPropertyValue("--custom-app-chrome")).toBe("");
   expect(style.getPropertyValue("--custom-pdf-paper")).toBe("");
 });
 

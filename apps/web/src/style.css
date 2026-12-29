@@ -278,7 +278,10 @@ kbd {
   display: flex;
   height: 100dvh;
   overflow: hidden;
-  --app-chrome: color-mix(in oklch, var(--muted) 60%, var(--background));
+  --app-chrome: var(
+    --custom-app-chrome,
+    color-mix(in oklch, var(--muted) 60%, var(--background))
+  );
   /* Content trays (library main, reader panels) and the gaps between them,
      one value everywhere, as in JetBrains IDEs. */
   --tray-gap: 8px;
@@ -1285,7 +1288,8 @@ body[data-resizing] .library-sidebar {
 .neoread-stage[data-theme="dark"] {
   background: var(--pdf-dark-paper);
 }
-.neoread-stage[data-theme="sepia"] {
+.neoread-stage[data-theme="sepia"],
+:root[data-custom-palette] .neoread-stage[data-theme="light"] {
   background: var(--secondary);
 }
 .neoread-host {
