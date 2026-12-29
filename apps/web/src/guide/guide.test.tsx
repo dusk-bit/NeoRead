@@ -3,7 +3,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@neoread/api";
-import { toast } from "sonner";
 import {
   cursorAt,
   script,
@@ -69,22 +68,26 @@ describe("guide launch", () => {
       ),
     ).toEqual({ kind: "none" });
   });
-  it("shows release notes instead to libraries from before the guide", () => {
-    expect(guideLaunch({}, version, true)).toMatchObject({ kind: "release" });
+  it("silently records the version for existing libraries without popping up release/star dialogs", () => {
+    expect(guideLaunch({}, version, true)).toEqual({
+      kind: "none",
+      save: { onboarded: true, seenVersion: version },
+    });
   });
-  it("shows release notes once per version", () => {
+  it("silently updates seenVersion when upgrading without showing a startup popup", () => {
     const seen = { onboarded: true, seenVersion: version };
     expect(guideLaunch(seen, version, true)).toEqual({ kind: "none" });
     expect(
       guideLaunch({ onboarded: true, seenVersion: "0.0.1" }, version, true),
-    ).toMatchObject({ kind: "release" });
-  });
-  it("shows update feedback even for versions without notes", () => {
+    ).toEqual({
+      kind: "none",
+      save: { onboarded: true, seenVersion: version },
+    });
     expect(
       guideLaunch({ onboarded: true, seenVersion: "0.0.1" }, "0.0.2", true),
     ).toEqual({
-      kind: "release",
-      items: [],
+      kind: "none",
+      save: { onboarded: true, seenVersion: "0.0.2" },
     });
   });
   it("does not repeat the onboarding after the library is emptied", () => {
@@ -463,80 +466,24 @@ describe("guide host", () => {
     });
   });
 
-  it("shows release notes to an existing library and records the version", async () => {
-    const [version, items] = Object.entries(releaseNotes)[0];
+  it("silently records the version for an existing library without opening a GitHub Star dialog", async () => {
+    const [version] = Object.entries(releaseNotes)[0];
     vi.mocked(api.guidePreferences).mockResolvedValue({});
     await render(true, version);
-    expect(document.body.textContent).toContain(`NeoRead ${version} 更新内容`);
-    expect(document.body.textContent).toContain(items[0].title);
-    const open = vi
-      .spyOn(window, "open")
-      .mockReturnValue({ opener: null } as Window);
-    await act(async () => button("去 GitHub 点 Star").click());
-    expect(open).toHaveBeenCalledWith(
-      "https://github.com/cynicalight/NeoRead",
-      "_blank",
-    );
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(api.saveGuidePreferences).toHaveBeenCalledWith({
       onboarded: true,
       seenVersion: version,
     });
   });
 
-  it("opens issues from an update without notes and remembers the version", async () => {
-    vi.mocked(api.guidePreferences).mockResolvedValue({
-      onboarded: true,
-      seenVersion: "0.0.1",
-    });
-    const openExternal = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(window, "neoreadDesktop", {
-      configurable: true,
-      value: { openExternal },
-    });
-    try {
-      await render(true);
-      expect(document.querySelector('[data-slot="dialog-close"]')).toBeNull();
-      await act(async () => button("已点 Star，去提 Issue").click());
-      expect(openExternal).toHaveBeenCalledWith(
-        "https://github.com/cynicalight/NeoRead/issues/new/choose",
-      );
-      expect(api.saveGuidePreferences).toHaveBeenCalledWith({
-        onboarded: true,
-        seenVersion: "9.9.9",
-      });
-    } finally {
-      Object.defineProperty(window, "neoreadDesktop", {
-        configurable: true,
-        value: undefined,
-      });
-    }
-  });
-
-  it("keeps the update available when opening the browser fails", async () => {
-    vi.mocked(api.guidePreferences).mockResolvedValue({
-      onboarded: true,
-      seenVersion: "0.0.1",
-    });
-    vi.spyOn(window, "open").mockReturnValue(null);
-    await render(true);
-    await act(async () => button("去 GitHub 点 Star").click());
-    expect(toast.error).toHaveBeenCalled();
-    expect(api.saveGuidePreferences).not.toHaveBeenCalled();
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(button("去 GitHub 点 Star").disabled).toBe(false);
-  });
-
-  it("remembers an update dismissed with Escape", async () => {
+  it("shows nothing and records the new version on upgrade", async () => {
     vi.mocked(api.guidePreferences).mockResolvedValue({
       onboarded: true,
       seenVersion: "0.0.1",
     });
     await render(true);
-    await act(async () =>
-      button("去 GitHub 点 Star").dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-      ),
-    );
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(api.saveGuidePreferences).toHaveBeenCalledWith({
       onboarded: true,
       seenVersion: "9.9.9",

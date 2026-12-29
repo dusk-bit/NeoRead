@@ -1,12 +1,9 @@
 import { t } from "../i18n";
 import { ShortcutPanel } from "../shortcuts/ShortcutPanel";
 import { useState, type KeyboardEvent } from "react";
-import { toast } from "sonner";
 import {
   ChevronLeft,
   ChevronRight,
-  Star,
-  MessageSquare,
   Keyboard,
   MousePointerClick,
 } from "lucide-react";
@@ -235,34 +232,9 @@ export function ReleaseNotesDialog({
   onClose: () => void;
   onShowTopic: (topic: string) => void;
 }) {
-  const [opening, setOpening] = useState(false);
-  const visitGitHub = async (issues: boolean) => {
-    const url = `https://github.com/cynicalight/NeoRead${issues ? "/issues/new/choose" : ""}`;
-    setOpening(true);
-    try {
-      if (window.neoreadDesktop?.openExternal) {
-        await window.neoreadDesktop.openExternal(url);
-      } else {
-        const opened = window.open(url, "_blank");
-        if (!opened)
-          throw new Error(t("无法打开浏览器，请允许弹出窗口后重试。"));
-        opened.opener = null;
-      }
-      onClose();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("无法打开链接，请重试。"),
-      );
-    } finally {
-      setOpening(false);
-    }
-  };
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        className="release-dialog sm:max-w-md"
-      >
+      <DialogContent className="release-dialog sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {t("NeoRead {{version}} 更新内容", { version })}
@@ -296,28 +268,10 @@ export function ReleaseNotesDialog({
               ))}
             </ul>
           )}
-          <p className="text-sm leading-6 text-muted-foreground">
-            {t(
-              "如果 NeoRead 对你有帮助，欢迎在 GitHub 点个 Star。遇到问题或有建议，也欢迎提交 Issue。",
-            )}
-          </p>
         </ScrollArea>
         <DialogFooter variant="action" className="release-actions">
-          <Button
-            autoFocus
-            disabled={opening}
-            onClick={() => void visitGitHub(false)}
-          >
-            <Star />
-            {t("去 GitHub 点 Star")}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={opening}
-            onClick={() => void visitGitHub(true)}
-          >
-            <MessageSquare />
-            {t("已点 Star，去提 Issue")}
+          <Button autoFocus onClick={onClose}>
+            {t("关闭")}
           </Button>
         </DialogFooter>
       </DialogContent>

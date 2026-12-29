@@ -37,5 +37,8 @@ export function guideLaunch(
     return preferences.onboarded
       ? { kind: "none" }
       : { kind: "none", save: { ...preferences, onboarded: true } };
-  return { kind: "release", items: releaseNotes[version] ?? [] };
+  return {
+    kind: "none",
+    save: { ...preferences, onboarded: true, seenVersion: version },
+  };
 }
