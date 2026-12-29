@@ -32,7 +32,7 @@ import { toast } from "sonner";
 import { openExternalLink } from "../reading-links";
 import { sourceFont } from "../appearance";
 import { epubTOC } from "../navigation-model";
-import { defaultTheme } from "@neoread/core";
+import { defaultTheme, resolveActiveColorPalette } from "@neoread/core";
 import { isSelectionToolbar, selectionAnchor } from "./selection-anchor";
 import { sentenceBounds } from "./sentence-selection";
 import {
@@ -1307,15 +1307,18 @@ export class EPUBReaderAdapter implements ReaderAdapter {
     /* Sanitized chapter metadata owns the source block order. */
   }
   private applyTheme() {
-    const palette = {
-      light: ["#ffffff", "#27272a"],
-      sepia: ["#f7f6f2", "#1f1e1d"],
-      // Graphite, or the neutral dark page for pure black.
-      dark:
-        this.theme.pdfDarkContrast === "high"
-          ? ["#202020", "#dededb"]
-          : ["#2f2c2f", "#e4dfda"],
-    }[this.theme.mode];
+    const activePalette = resolveActiveColorPalette(this.theme);
+    const palette = activePalette
+      ? [activePalette.colors.background, activePalette.colors.foreground]
+      : {
+          light: ["#ffffff", "#27272a"],
+          sepia: ["#f7f6f2", "#1f1e1d"],
+          // Graphite, or the neutral dark page for pure black.
+          dark:
+            this.theme.pdfDarkContrast === "high"
+              ? ["#202020", "#dededb"]
+              : ["#2f2c2f", "#e4dfda"],
+        }[this.theme.mode];
     Object.assign(this.container.style, {
       fontSize: `${this.theme.fontSize}rem`,
       fontFamily: sourceFont(this.theme.fontFamily),

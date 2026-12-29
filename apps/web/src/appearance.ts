@@ -1,13 +1,50 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { defaultTheme, validBrandColor, type ReaderTheme } from "@neoread/core";
+import {
+  defaultTheme,
+  resolveActiveColorPalette,
+  safeColorPalette,
+  validBrandColor,
+  type ColorPalette,
+  type ReaderTheme,
+} from "@neoread/core";
 import { t } from "./i18n";
 const query = "(prefers-color-scheme: dark)";
 
 type BrandMode = keyof NonNullable<ReaderTheme["brandColors"]>;
 type ThemePalette = Pick<
   ReaderTheme,
-  "mode" | "pdfDarkContrast" | "brandColors" | "hoverColors"
+  | "mode"
+  | "pdfDarkContrast"
+  | "brandColors"
+  | "hoverColors"
+  | "colorPalettes"
+  | "customPalettes"
 >;
+
+const CUSTOM_PALETTE_PROPS = [
+  "--background",
+  "--foreground",
+  "--card",
+  "--card-foreground",
+  "--popover",
+  "--popover-foreground",
+  "--secondary",
+  "--secondary-foreground",
+  "--muted",
+  "--muted-foreground",
+  "--accent",
+  "--accent-foreground",
+  "--border",
+  "--input",
+  "--ring",
+  "--destructive",
+  "--picked",
+  "--tab-active",
+  "--tab-active-border",
+  "--custom-app-chrome",
+  "--custom-pdf-paper",
+  "--custom-pdf-ink",
+] as const;
 
 // Native color inputs need sRGB hex; the grays match the CSS OKLCH defaults.
 const defaultBrandColors: Record<BrandMode, string> = {
@@ -39,11 +76,12 @@ export function themeBrandColor(theme: ThemePalette) {
     theme.mode === "dark" && theme.pdfDarkContrast === "high"
       ? "black"
       : theme.mode;
+  const activePalette = resolveActiveColorPalette(theme);
   const saved = theme.brandColors?.[mode];
   const hover = theme.hoverColors?.[mode];
   return {
     mode,
-    defaultColor: defaultBrandColors[mode],
+    defaultColor: activePalette?.colors.accent ?? defaultBrandColors[mode],
     customColor: validBrandColor(saved) ? saved : undefined,
     hoverColor: validBrandColor(hover) ? hover : undefined,
   };
@@ -57,20 +95,70 @@ export function applyDocumentTheme(theme: ThemePalette) {
   if (dark) root.dataset.darkContrast = theme.pdfDarkContrast ?? "soft";
   else delete root.dataset.darkContrast;
   root.style.colorScheme = dark ? "dark" : "light";
+
+  const activePalette = resolveActiveColorPalette(theme);
+  root.toggleAttribute("data-custom-palette", !!activePalette);
+  if (activePalette) {
+    const c = activePalette.colors;
+    root.style.setProperty("--background", c.background);
+    root.style.setProperty("--foreground", c.foreground);
+    root.style.setProperty("--card", c.raised);
+    root.style.setProperty("--card-foreground", c.foreground);
+    root.style.setProperty("--popover", c.raised);
+    root.style.setProperty("--popover-foreground", c.foreground);
+    root.style.setProperty("--secondary", c.control);
+    root.style.setProperty("--secondary-foreground", c.foreground);
+    root.style.setProperty("--muted", c.raised);
+    root.style.setProperty("--muted-foreground", c.mutedForeground);
+    root.style.setProperty("--accent", c.control);
+    root.style.setProperty("--accent-foreground", c.foreground);
+    root.style.setProperty("--border", c.border);
+    root.style.setProperty("--input", c.control);
+    root.style.setProperty("--ring", c.ring);
+    if (c.destructive) root.style.setProperty("--destructive", c.destructive);
+    else root.style.removeProperty("--destructive");
+    if (c.picked) root.style.setProperty("--picked", c.picked);
+    else root.style.removeProperty("--picked");
+    root.style.setProperty("--tab-active", c.control);
+    root.style.setProperty("--tab-active-border", c.border);
+    root.style.setProperty(
+      "--custom-app-chrome",
+      dark ? c.background : c.raised,
+    );
+    root.style.setProperty("--custom-pdf-paper", c.background);
+    root.style.setProperty("--custom-pdf-ink", c.foreground);
+  } else {
+    for (const prop of CUSTOM_PALETTE_PROPS) root.style.removeProperty(prop);
+  }
+
   const { customColor, hoverColor } = themeBrandColor(theme);
   root.toggleAttribute("data-custom-hover", !!hoverColor);
   if (hoverColor) root.style.setProperty("--reader-hover", hoverColor);
   else root.style.removeProperty("--reader-hover");
-  if (customColor) {
-    root.style.setProperty("--brand", customColor);
+
+  const effectiveBrand = customColor ?? activePalette?.colors.accent;
+  if (effectiveBrand) {
+    root.style.setProperty("--brand", effectiveBrand);
     root.style.setProperty(
       "--primary-foreground",
-      brandForeground(customColor, theme.mode === "sepia"),
+      brandForeground(effectiveBrand, theme.mode === "sepia" && !activePalette),
     );
   } else {
     root.style.removeProperty("--brand");
     root.style.removeProperty("--primary-foreground");
   }
+}
+
+/** Parse one or more Paseo / custom palette JSON definitions. */
+export function parsePaletteImportJSON(input: string): ColorPalette[] {
+  const parsed: unknown = JSON.parse(input);
+  const items = Array.isArray(parsed) ? parsed : [parsed];
+  const valid: ColorPalette[] = [];
+  for (const item of items) {
+    const palette = safeColorPalette(item);
+    if (palette) valid.push(palette);
+  }
+  return valid;
 }
 
 /** Run before mounting React so its first effect uses the native window's theme. */

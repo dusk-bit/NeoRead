@@ -432,8 +432,8 @@
 }
 .pdf-reading[data-theme="sepia"] .pdf-page-navigation,
 .epub-reading[data-theme="sepia"] .pdf-page-navigation {
-  background: color-mix(in srgb, #f7f6f2 70%, transparent);
-  color: #1f1e1d;
+  background: color-mix(in srgb, var(--background) 70%, transparent);
+  color: var(--foreground);
 }
 
 .textLayer ::highlight(neoread-linked-sentences) {
@@ -451,8 +451,8 @@
 }
 .pdf-reading[data-theme="sepia"] .translation-document,
 .epub-reading[data-theme="sepia"] .translation-document {
-  background: #f7f6f2;
-  color: #1f1e1d;
+  background: var(--background);
+  color: var(--foreground);
 }
 ::highlight(neoread-translation-marks) {
   background: #e6b94c66;

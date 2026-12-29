@@ -43,6 +43,8 @@ interface Window {
         pdfDarkContrast?: "high" | "soft";
         systemLightMode?: "light" | "sepia";
         systemDarkContrast?: "high" | "soft";
+        colorPalettes?: import("@neoread/core").ReaderTheme["colorPalettes"];
+        customPalettes?: import("@neoread/core").ReaderTheme["customPalettes"];
       },
     ) => Promise<void>;
     /** Resolves with long papers that need the reader's confirmation. */

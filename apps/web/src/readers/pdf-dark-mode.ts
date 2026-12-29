@@ -1,7 +1,12 @@
-import type { ReaderTheme } from "@neoread/core";
+import { resolveActiveColorPalette, type ReaderTheme } from "@neoread/core";
 
 /** "soft" is graphite, recolored onto the dark theme's warm surface; "high" is pure black. */
 export type PDFDarkContrast = "high" | "soft";
+
+export interface PDFDarkTint {
+  background: string;
+  foreground: string;
+}
 
 /** Lightness of recolored paper and ink. */
 const lightness = {
@@ -9,41 +14,55 @@ const lightness = {
   soft: [0.18, 0.86],
 } satisfies Record<PDFDarkContrast, [number, number]>;
 
+function hexToRgb(hex: string): [number, number, number] {
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
+}
+
 /** Tinted paper and ink, replacing the neutral grays at the lightness ends. */
-const tints: Partial<
-  Record<PDFDarkContrast, { paper: number[]; ink: number[] }>
-> = {
-  soft: { paper: [0x2f, 0x2c, 0x2f], ink: [0xdc, 0xd7, 0xd2] },
+const defaultTints: Partial<Record<PDFDarkContrast, PDFDarkTint>> = {
+  soft: { background: "#2f2c2f", foreground: "#dcd7d2" },
 };
-const tintTables = new Map<PDFDarkContrast, Uint8Array[] | null>();
+const tintTables = new Map<string, Uint8Array[] | null>();
 /** Per-channel lookup from a neutral recolored value to the tinted one. */
-function tintChannels(contrast: PDFDarkContrast) {
-  if (tintTables.has(contrast)) return tintTables.get(contrast)!;
-  const tint = tints[contrast];
+function tintChannels(contrast: PDFDarkContrast, customTint?: PDFDarkTint) {
+  const tint = customTint ?? defaultTints[contrast];
+  const key = tint ? `${contrast}:${tint.background}:${tint.foreground}` : contrast;
+  if (tintTables.has(key)) return tintTables.get(key)!;
   const [paper, ink] = lightness[contrast].map((value) => value * 255);
   const tables = tint
-    ? [0, 1, 2].map((channel) =>
-        Uint8Array.from({ length: 256 }, (_, value) =>
-          Math.max(
-            0,
-            Math.min(
-              255,
-              Math.round(
-                tint.paper[channel] +
-                  ((tint.ink[channel] - tint.paper[channel]) *
-                    (value - paper)) /
-                    (ink - paper),
+    ? (() => {
+        const paperRgb = hexToRgb(tint.background);
+        const inkRgb = hexToRgb(tint.foreground);
+        return [0, 1, 2].map((channel) =>
+          Uint8Array.from({ length: 256 }, (_, value) =>
+            Math.max(
+              0,
+              Math.min(
+                255,
+                Math.round(
+                  paperRgb[channel] +
+                    ((inkRgb[channel] - paperRgb[channel]) * (value - paper)) /
+                      (ink - paper),
+                ),
               ),
             ),
           ),
-        ),
-      )
+        );
+      })()
     : null;
-  tintTables.set(contrast, tables);
+  tintTables.set(key, tables);
   return tables;
 }
 
-export function pdfDarkPalette(contrast: PDFDarkContrast = "soft") {
+export function pdfDarkPalette(
+  contrast: PDFDarkContrast = "soft",
+  customTint?: PDFDarkTint,
+) {
+  if (customTint) return customTint;
   return contrast === "high"
     ? { background: "#000000", foreground: "#ffffff" }
     : { background: "#2f2c2f", foreground: "#dcd7d2" };
@@ -101,6 +120,7 @@ export function adaptPDFColor(
   g: number,
   b: number,
   contrast: PDFDarkContrast = "soft",
+  customTint?: PDFDarkTint,
 ) {
   const { h, s, l } = rgbToHsl(r, g, b);
   const [paper, ink] = lightness[contrast];
@@ -115,7 +135,7 @@ export function adaptPDFColor(
     s * weight,
     contrast === "high" ? nextL : Math.min(ink, Math.max(paper, nextL)),
   );
-  const tint = tintChannels(contrast);
+  const tint = tintChannels(contrast, customTint);
   return tint ? rgb.map((value, channel) => tint[channel][value]) : rgb;
 }
 
@@ -125,15 +145,22 @@ export interface PDFObjectColors {
   foreground: string;
   mapColor: (color: string) => string;
 }
-const palettes = new Map<PDFDarkContrast, PDFObjectColors>();
+const palettes = new Map<string, PDFObjectColors>();
 export function pdfObjectColors(theme: ReaderTheme): PDFObjectColors | null {
   if (theme.mode !== "dark") return null;
   const contrast = theme.pdfDarkContrast ?? "soft";
-  let palette = palettes.get(contrast);
+  const active = resolveActiveColorPalette(theme);
+  const customTint: PDFDarkTint | undefined = active
+    ? { background: active.colors.background, foreground: active.colors.foreground }
+    : undefined;
+  const key = customTint
+    ? `${contrast}:${customTint.background}:${customTint.foreground}`
+    : contrast;
+  let palette = palettes.get(key);
   if (!palette) {
     const colors = new Map<string, string>();
     palette = {
-      ...pdfDarkPalette(contrast),
+      ...pdfDarkPalette(contrast, customTint),
       mapColor(color) {
         const cached = colors.get(color);
         if (cached) return cached;
@@ -143,7 +170,13 @@ export function pdfObjectColors(theme: ReaderTheme): PDFObjectColors | null {
         const rgb = [1, 3, 5].map((offset) =>
           parseInt(color.slice(offset, offset + 2), 16),
         );
-        const mapped = adaptPDFColor(rgb[0], rgb[1], rgb[2], contrast);
+        const mapped = adaptPDFColor(
+          rgb[0],
+          rgb[1],
+          rgb[2],
+          contrast,
+          customTint,
+        );
         const result =
           "#" +
           mapped
@@ -154,7 +187,7 @@ export function pdfObjectColors(theme: ReaderTheme): PDFObjectColors | null {
         return result;
       },
     };
-    palettes.set(contrast, palette);
+    palettes.set(key, palette);
   }
   return palette;
 }

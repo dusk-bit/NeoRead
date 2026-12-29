@@ -81,6 +81,8 @@ contextBridge.exposeInMainWorld("neoreadDesktop", {
       pdfDarkContrast?: "high" | "soft";
       systemLightMode?: "light" | "sepia";
       systemDarkContrast?: "high" | "soft";
+      colorPalettes?: Partial<Record<"light" | "sepia" | "dark" | "black", string>>;
+      customPalettes?: unknown[];
     },
   ) => ipcRenderer.invoke("neoread:appearance", appearance, palettes),
   setDocumentTabActive: (active: boolean) =>

@@ -13,4 +13,14 @@ it("maps solid paper and ink once per palette and keeps transparent colors", () 
   expect(
     pdfObjectColors({ ...theme, pdfDarkContrast: "high" })!.mapColor("#000000"),
   ).toBe("#ffffff");
+
+  const mocha = pdfObjectColors({
+    ...theme,
+    colorPalettes: { dark: "catppuccin-mocha" },
+  })!;
+  expect(mocha).not.toBe(colors);
+  expect(mocha.background).toBe("#1e1e2e");
+  expect(mocha.foreground).toBe("#cdd6f4");
+  expect(mocha.mapColor("#ffffff")).toBe("#1e1e2e");
+  expect(mocha.mapColor("#000000")).toBe("#cdd6f4");
 });

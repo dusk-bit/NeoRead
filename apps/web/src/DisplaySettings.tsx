@@ -1,18 +1,35 @@
+import { useState } from "react";
 import { t } from "./i18n";
-import { RotateCcw } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
+  allColorPalettes,
+  BUILTIN_COLOR_PALETTES,
+  resolveActiveColorPalette,
   validBrandColor,
+  type ColorPalette,
   type LibraryMode,
   type ReaderTheme,
 } from "@neoread/core";
 import { Button } from "@neoread/ui/components/button";
 import { Checkbox } from "@neoread/ui/components/checkbox";
 import { Input } from "@neoread/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@neoread/ui/components/select";
 import { Switch } from "@neoread/ui/components/switch";
 import { Tabs, TabsList, TabsTrigger } from "@neoread/ui/components/tabs";
+import { Textarea } from "@neoread/ui/components/textarea";
 import { toast } from "sonner";
 import { AppearancePicker } from "./AppearancePicker";
-import { themeBrandColor, useResolvedTheme } from "./appearance";
+import {
+  parsePaletteImportJSON,
+  themeBrandColor,
+  useResolvedTheme,
+} from "./appearance";
 import { libraryModes } from "./LibraryModeSwitcher";
 import { savePaperPreferences } from "./papers/actions";
 import {
@@ -29,6 +46,199 @@ import {
   updateLibraryPreferences,
   useReaderStore,
 } from "./store";
+
+const BUILTIN_PALETTE_IDS = new Set(BUILTIN_COLOR_PALETTES.map((p) => p.id));
+const DEFAULT_PALETTE_VALUE = "__default__";
+
+function PaletteDots({ palette }: { palette: ColorPalette }) {
+  return (
+    <span className="inline-flex items-center gap-1" aria-hidden="true">
+      <span
+        className="size-3 rounded-full border border-border"
+        style={{ backgroundColor: palette.colors.background }}
+      />
+      <span
+        className="size-3 rounded-full border border-border"
+        style={{ backgroundColor: palette.colors.accent }}
+      />
+    </span>
+  );
+}
+
+function ColorPaletteSetting({
+  theme,
+  setTheme,
+}: {
+  theme: ReaderTheme;
+  setTheme: (patch: Partial<ReaderTheme>) => void;
+}) {
+  const resolved = useResolvedTheme(theme);
+  const slot =
+    resolved.mode === "dark" && resolved.pdfDarkContrast === "high"
+      ? "black"
+      : resolved.mode;
+  const expectedAppearance = resolved.mode === "dark" ? "dark" : "light";
+  const available = allColorPalettes(theme.customPalettes).filter(
+    (p) => p.appearance === expectedAppearance,
+  );
+  const active = resolveActiveColorPalette(resolved);
+  const isCustomActive = !!active && !BUILTIN_PALETTE_IDS.has(active.id);
+  const [importing, setImporting] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  const selectPalette = (value: string) => {
+    const next = { ...(theme.colorPalettes ?? {}) };
+    if (value === DEFAULT_PALETTE_VALUE) delete next[slot];
+    else next[slot] = value;
+    setTheme({ colorPalettes: next });
+  };
+
+  const removeCustomPalette = () => {
+    if (!active || !isCustomActive) return;
+    const customPalettes = (theme.customPalettes ?? []).filter(
+      (p) => p.id !== active.id,
+    );
+    const nextSlots = Object.fromEntries(
+      Object.entries(theme.colorPalettes ?? {}).filter(
+        ([, id]) => id !== active.id,
+      ),
+    );
+    setTheme({ customPalettes, colorPalettes: nextSlots });
+  };
+
+  const handleImport = () => {
+    try {
+      const parsed = parsePaletteImportJSON(draft);
+      if (!parsed.length) {
+        toast.error(t("未找到有效的主题配色 JSON（需包含 id、name、appearance 与 8 个 #rrggbb 色值）"));
+        return;
+      }
+      const merged = new Map<string, ColorPalette>();
+      for (const existing of theme.customPalettes ?? [])
+        merged.set(existing.id, existing);
+      for (const item of parsed) merged.set(item.id, item);
+      const matching = parsed.find((p) => p.appearance === expectedAppearance);
+      const nextSlots = { ...(theme.colorPalettes ?? {}) };
+      if (matching) nextSlots[slot] = matching.id;
+      setTheme({
+        customPalettes: [...merged.values()],
+        colorPalettes: nextSlots,
+      });
+      setDraft("");
+      setImporting(false);
+      toast.success(
+        matching
+          ? `${t("已导入并应用")} ${matching.name}`
+          : `${t("已导入")} ${parsed.length} ${t("套配色")}`,
+      );
+    } catch {
+      toast.error(t("JSON 格式无效，请粘贴 Paseo 主题对象或数组"));
+    }
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <span id="color-palette-label" className="text-sm">
+          {t("配色方案")}
+        </span>
+        <div className="flex items-center gap-1.5">
+          {active && (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("恢复默认配色方案")}
+              title={t("恢复默认配色方案")}
+              onClick={() => selectPalette(DEFAULT_PALETTE_VALUE)}
+            >
+              <RotateCcw />
+            </Button>
+          )}
+          {isCustomActive && (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("删除当前自定义配色")}
+              title={t("删除当前自定义配色")}
+              onClick={removeCustomPalette}
+            >
+              <Trash2 />
+            </Button>
+          )}
+          <Select
+            value={active?.id ?? DEFAULT_PALETTE_VALUE}
+            onValueChange={(value) => value && selectPalette(value)}
+          >
+            <SelectTrigger
+              size="sm"
+              aria-labelledby="color-palette-label"
+              className="settings-select min-w-[170px]"
+            >
+              <SelectValue>
+                {active ? (
+                  <span className="inline-flex items-center gap-2">
+                    <PaletteDots palette={active} />
+                    <span>{active.name}</span>
+                  </span>
+                ) : (
+                  t("默认")
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={DEFAULT_PALETTE_VALUE}>
+                {t("默认")}
+              </SelectItem>
+              {available.map((palette) => (
+                <SelectItem key={palette.id} value={palette.id}>
+                  <span className="inline-flex items-center gap-2">
+                    <PaletteDots palette={palette} />
+                    <span>{palette.name}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setImporting((v) => !v)}
+          >
+            <Plus className="size-3.5" />
+            {t("导入")}
+          </Button>
+        </div>
+      </div>
+      {importing && (
+        <div className="space-y-2 rounded-md border border-border bg-muted/40 p-2.5">
+          <Textarea
+            value={draft}
+            onChange={(e) => setDraft(e.currentTarget.value)}
+            rows={4}
+            placeholder='{"id":"my-theme","name":"My Theme","appearance":"dark","colors":{"background":"#1e1e2e","foreground":"#cdd6f4","raised":"#252538","control":"#313244","border":"#383a4f","accent":"#cba6f7","mutedForeground":"#a6adc8","ring":"#6c7086"}}'
+            className="font-mono text-xs"
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setImporting(false)}
+            >
+              {t("取消")}
+            </Button>
+            <Button type="button" size="sm" onClick={handleImport}>
+              {t("导入配色")}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ThemeColorSetting({
   theme,
@@ -108,6 +318,7 @@ export function DisplaySettings() {
       >
         <h3 className="text-sm font-medium">{t("外观")}</h3>
         <AppearancePicker theme={theme} setTheme={setTheme} layout="settings" />
+        <ColorPaletteSetting theme={theme} setTheme={setTheme} />
         <ThemeColorSetting
           field="brandColors"
           theme={theme}

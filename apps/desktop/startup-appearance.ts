@@ -1,4 +1,9 @@
-import { safeBrandColors, type ReaderTheme } from "../../packages/neoread-core/src/index";
+import {
+  safeBrandColors,
+  safeColorPaletteIds,
+  safeCustomPalettes,
+  type ReaderTheme,
+} from "../../packages/neoread-core/src/index";
 
 const prefix = "--neoread-startup-appearance=";
 const choices = {
@@ -25,6 +30,10 @@ function appearanceOnly(settings: unknown): Partial<ReaderTheme> {
   if (brandColors) appearance.brandColors = brandColors;
   const hoverColors = safeBrandColors(values.hoverColors);
   if (hoverColors) appearance.hoverColors = hoverColors;
+  const colorPalettes = safeColorPaletteIds(values.colorPalettes);
+  if (colorPalettes) appearance.colorPalettes = colorPalettes;
+  const customPalettes = safeCustomPalettes(values.customPalettes);
+  if (customPalettes) appearance.customPalettes = customPalettes;
   return appearance;
 }
 

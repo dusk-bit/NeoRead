@@ -29,6 +29,7 @@ import {
 import { usePDFMiddleScroll } from "./usePDFMiddleScroll";
 import { ScrollArea } from "@neoread/ui/components/scroll-area";
 import { pdfFootnotes } from "./pdf-footnotes";
+import { resolveActiveColorPalette } from "@neoread/core";
 import type {
   Annotation,
   Document as ReaderDocument,
@@ -419,7 +420,8 @@ export function PDFReadingView({
     selection = useRef<ReaderSelection | null>(null),
     scrollFrame = useRef(0);
   const equationNumbers = useMemo(() => formulaNumbers(blocks), [blocks]);
-  const imageTheme = `${theme.mode}:${theme.pdfDarkContrast ?? "soft"}`;
+  const activePalette = resolveActiveColorPalette(theme);
+  const imageTheme = `${theme.mode}:${theme.pdfDarkContrast ?? "soft"}:${activePalette?.id ?? ""}:${activePalette?.colors.background ?? ""}`;
   const [imageCache, setImageCache] = useState<{
     theme: string;
     cache: ReturnType<typeof blockImageCache>;

@@ -471,6 +471,10 @@ export interface ReaderTheme {
   /** Custom #rrggbb accents, keyed by the resolved appearance. */
   brandColors?: Partial<Record<"light" | "sepia" | "dark" | "black", string>>;
   hoverColors?: ReaderTheme["brandColors"];
+  /** Active named palette IDs (built-in or custom), keyed by resolved appearance. */
+  colorPalettes?: Partial<Record<"light" | "sepia" | "dark" | "black", string>>;
+  /** User-imported custom color palettes (compatible with Paseo theme schema). */
+  customPalettes?: ColorPalette[];
   mode: "light" | "sepia" | "dark";
   fontSize: number;
   /** "sans-serif", "serif" or an installed font family name. */
@@ -577,6 +581,210 @@ export function safeBrandColors(value: unknown): ReaderTheme["brandColors"] {
     if (validBrandColor(color)) colors[mode] = color;
   }
   return Object.keys(colors).length ? colors : undefined;
+}
+
+export interface CustomThemeColors {
+  background: string;
+  foreground: string;
+  raised: string;
+  control: string;
+  border: string;
+  accent: string;
+  mutedForeground: string;
+  ring: string;
+  destructive?: string;
+  picked?: string;
+}
+
+export interface ColorPalette {
+  id: string;
+  name: string;
+  appearance: "light" | "dark";
+  colors: CustomThemeColors;
+}
+
+export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
+  {
+    id: "catppuccin-mocha",
+    name: "Catppuccin Mocha",
+    appearance: "dark",
+    colors: {
+      background: "#1e1e2e",
+      foreground: "#cdd6f4",
+      raised: "#252538",
+      control: "#313244",
+      border: "#383a4f",
+      accent: "#cba6f7",
+      mutedForeground: "#a6adc8",
+      ring: "#6c7086",
+      destructive: "#f38ba8",
+      picked: "#a6e3a1",
+    },
+  },
+  {
+    id: "tokyo-night",
+    name: "Tokyo Night",
+    appearance: "dark",
+    colors: {
+      background: "#1a1b26",
+      foreground: "#c0caf5",
+      raised: "#202230",
+      control: "#292e42",
+      border: "#333952",
+      accent: "#7aa2f7",
+      mutedForeground: "#9aa5ce",
+      ring: "#565f89",
+      destructive: "#f7768e",
+      picked: "#9ece6a",
+    },
+  },
+  {
+    id: "rose-pine",
+    name: "Rose Pine",
+    appearance: "dark",
+    colors: {
+      background: "#191724",
+      foreground: "#e0def4",
+      raised: "#1f1d2e",
+      control: "#26233a",
+      border: "#34304c",
+      accent: "#c4a7e7",
+      mutedForeground: "#908caa",
+      ring: "#6e6a86",
+      destructive: "#eb6f92",
+      picked: "#9ccfd8",
+    },
+  },
+  {
+    id: "kanagawa-wave",
+    name: "Kanagawa Wave",
+    appearance: "dark",
+    colors: {
+      background: "#1f1f28",
+      foreground: "#dcd7ba",
+      raised: "#252530",
+      control: "#2a2a37",
+      border: "#363646",
+      accent: "#7e9cd8",
+      mutedForeground: "#a6a69c",
+      ring: "#727169",
+      destructive: "#e46876",
+      picked: "#98bb6c",
+    },
+  },
+  {
+    id: "catppuccin-latte",
+    name: "Catppuccin Latte",
+    appearance: "light",
+    colors: {
+      background: "#eff1f5",
+      foreground: "#4c4f69",
+      raised: "#e6e9ef",
+      control: "#dce0e8",
+      border: "#ccd0da",
+      accent: "#8839ef",
+      mutedForeground: "#6c6f85",
+      ring: "#8c8fa1",
+      destructive: "#d20f39",
+      picked: "#40a02b",
+    },
+  },
+];
+
+const PALETTE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+
+export function safeColorPalette(value: unknown): ColorPalette | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const id = typeof raw.id === "string" ? raw.id.trim() : "";
+  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 48) : "";
+  const appearance = raw.appearance;
+  if (
+    !PALETTE_ID_RE.test(id) ||
+    !name ||
+    (appearance !== "light" && appearance !== "dark")
+  )
+    return undefined;
+  if (!raw.colors || typeof raw.colors !== "object") return undefined;
+  const c = raw.colors as Record<string, unknown>;
+  if (
+    !validBrandColor(c.background) ||
+    !validBrandColor(c.foreground) ||
+    !validBrandColor(c.raised) ||
+    !validBrandColor(c.control) ||
+    !validBrandColor(c.border) ||
+    !validBrandColor(c.accent) ||
+    !validBrandColor(c.mutedForeground) ||
+    !validBrandColor(c.ring)
+  )
+    return undefined;
+  const colors: CustomThemeColors = {
+    background: c.background,
+    foreground: c.foreground,
+    raised: c.raised,
+    control: c.control,
+    border: c.border,
+    accent: c.accent,
+    mutedForeground: c.mutedForeground,
+    ring: c.ring,
+    ...(validBrandColor(c.destructive) ? { destructive: c.destructive } : {}),
+    ...(validBrandColor(c.picked) ? { picked: c.picked } : {}),
+  };
+  return { id, name, appearance, colors };
+}
+
+export function safeCustomPalettes(value: unknown): ColorPalette[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>();
+  const out: ColorPalette[] = [];
+  for (const item of value) {
+    const parsed = safeColorPalette(item);
+    if (!parsed || seen.has(parsed.id)) continue;
+    seen.add(parsed.id);
+    out.push(parsed);
+    if (out.length >= 32) break;
+  }
+  return out.length ? out : undefined;
+}
+
+export function safeColorPaletteIds(
+  value: unknown,
+): ReaderTheme["colorPalettes"] {
+  if (!value || typeof value !== "object") return undefined;
+  const ids: NonNullable<ReaderTheme["colorPalettes"]> = {};
+  for (const mode of ["light", "sepia", "dark", "black"] as const) {
+    const id = (value as Record<string, unknown>)[mode];
+    if (typeof id === "string" && PALETTE_ID_RE.test(id)) ids[mode] = id;
+  }
+  return Object.keys(ids).length ? ids : undefined;
+}
+
+export function allColorPalettes(
+  customPalettes?: readonly ColorPalette[],
+): ColorPalette[] {
+  const merged = new Map<string, ColorPalette>();
+  for (const p of BUILTIN_COLOR_PALETTES) merged.set(p.id, p);
+  for (const p of safeCustomPalettes(customPalettes) ?? []) merged.set(p.id, p);
+  return [...merged.values()];
+}
+
+export function resolveActiveColorPalette(
+  theme: Pick<
+    ReaderTheme,
+    "mode" | "pdfDarkContrast" | "colorPalettes" | "customPalettes"
+  >,
+): ColorPalette | undefined {
+  const slot =
+    theme.mode === "dark" && theme.pdfDarkContrast === "high"
+      ? "black"
+      : theme.mode;
+  const id = theme.colorPalettes?.[slot];
+  if (!id) return undefined;
+  const expectedAppearance = theme.mode === "dark" ? "dark" : "light";
+  const palette = allColorPalettes(theme.customPalettes).find(
+    (item) => item.id === id && item.appearance === expectedAppearance,
+  );
+  return palette;
 }
 
 export interface HighlightColor {

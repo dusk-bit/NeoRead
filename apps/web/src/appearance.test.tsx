@@ -8,6 +8,7 @@ import {
   initialDesktopTheme,
   applyDocumentTheme,
   chooseAppearance,
+  parsePaletteImportJSON,
   resolveTheme,
   stepTranslationSize,
   useResolvedTheme,
@@ -204,4 +205,65 @@ it("follows live system changes and unsubscribes on unmount", () => {
   act(() => root!.unmount());
   root = undefined;
   expect(listeners.size).toBe(0);
+});
+
+it("applies built-in Paseo palettes and clears them cleanly when reverting to default", () => {
+  const style = document.documentElement.style;
+  applyDocumentTheme({
+    ...defaultTheme,
+    mode: "dark",
+    pdfDarkContrast: "soft",
+    colorPalettes: { dark: "catppuccin-mocha" },
+  });
+  expect(document.documentElement.hasAttribute("data-custom-palette")).toBe(
+    true,
+  );
+  expect(style.getPropertyValue("--background")).toBe("#1e1e2e");
+  expect(style.getPropertyValue("--foreground")).toBe("#cdd6f4");
+  expect(style.getPropertyValue("--brand")).toBe("#cba6f7");
+  expect(style.getPropertyValue("--custom-pdf-paper")).toBe("#1e1e2e");
+
+  // User brand override still takes priority over the palette's default accent.
+  applyDocumentTheme({
+    ...defaultTheme,
+    mode: "dark",
+    pdfDarkContrast: "soft",
+    colorPalettes: { dark: "catppuccin-mocha" },
+    brandColors: { dark: "#7aa2f7" },
+  });
+  expect(style.getPropertyValue("--brand")).toBe("#7aa2f7");
+
+  // Switching back to default clears all custom palette properties.
+  applyDocumentTheme({ ...defaultTheme, mode: "dark", pdfDarkContrast: "soft" });
+  expect(document.documentElement.hasAttribute("data-custom-palette")).toBe(
+    false,
+  );
+  expect(style.getPropertyValue("--background")).toBe("");
+  expect(style.getPropertyValue("--custom-pdf-paper")).toBe("");
+});
+
+it("parses Paseo theme JSON objects and rejects invalid entries", () => {
+  const imported = parsePaletteImportJSON(
+    JSON.stringify([
+      {
+        id: "nord-reading",
+        name: "Nord Reading",
+        appearance: "dark",
+        colors: {
+          background: "#2e3440",
+          foreground: "#eceff4",
+          raised: "#3b4252",
+          control: "#434c5e",
+          border: "#4c566a",
+          accent: "#88c0d0",
+          mutedForeground: "#d8dee9",
+          ring: "#81a1c1",
+        },
+      },
+      { id: "bad", name: "Bad", appearance: "dark", colors: { background: "red" } },
+    ]),
+  );
+  expect(imported).toHaveLength(1);
+  expect(imported[0].id).toBe("nord-reading");
+  expect(imported[0].colors.background).toBe("#2e3440");
 });

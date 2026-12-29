@@ -269,6 +269,8 @@ export function App() {
     pdfDarkContrast: themeContrast,
     brandColors,
     hoverColors,
+    colorPalettes,
+    customPalettes,
   } = resolvedTheme;
   useEffect(() => {
     applyDocumentTheme({
@@ -276,14 +278,25 @@ export function App() {
       pdfDarkContrast: themeContrast,
       brandColors,
       hoverColors,
+      colorPalettes,
+      customPalettes,
     });
-  }, [themeMode, themeContrast, brandColors, hoverColors]);
+  }, [
+    themeMode,
+    themeContrast,
+    brandColors,
+    hoverColors,
+    colorPalettes,
+    customPalettes,
+  ]);
   useEffect(() => {
     void window.neoreadDesktop
       ?.setAppearance(theme.appearance ?? "system", {
         pdfDarkContrast: theme.pdfDarkContrast,
         systemLightMode: theme.systemLightMode,
         systemDarkContrast: theme.systemDarkContrast,
+        colorPalettes: theme.colorPalettes,
+        customPalettes: theme.customPalettes,
       })
       .catch((e) => toast.error(e.message));
   }, [
@@ -293,6 +306,8 @@ export function App() {
     theme.pdfDarkContrast,
     theme.systemLightMode,
     theme.systemDarkContrast,
+    theme.colorPalettes,
+    theme.customPalettes,
   ]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

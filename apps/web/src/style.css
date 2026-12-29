@@ -85,11 +85,14 @@
 .dark .app {
   position: relative;
   isolation: isolate;
-  --app-chrome: #211e21;
+  --app-chrome: var(--custom-app-chrome, #211e21);
   background: var(--app-chrome);
 }
 .dark[data-dark-contrast="high"] .app {
-  --app-chrome: color-mix(in oklch, var(--muted) 60%, var(--background));
+  --app-chrome: var(
+    --custom-app-chrome,
+    color-mix(in oklch, var(--muted) 60%, var(--background))
+  );
   background: var(--app-chrome);
 }
 .dark .app::before {
@@ -102,7 +105,8 @@
   opacity: 0.1;
   mix-blend-mode: soft-light;
 }
-.dark[data-dark-contrast="high"] .app::before {
+.dark[data-dark-contrast="high"] .app::before,
+:root[data-custom-palette] .app::before {
   content: none;
 }
 /* The dark input tone nearly matches the default tab track, hiding the
@@ -146,7 +150,7 @@
   --ring: color-mix(in srgb, #c2643e 90%, transparent);
 }
 :root[data-theme="sepia"] .app {
-  --app-chrome: #eeede7;
+  --app-chrome: var(--custom-app-chrome, #eeede7);
   background: var(--app-chrome);
 }
 :root[data-theme="sepia"]
@@ -1270,19 +1274,19 @@ body[data-resizing] .library-sidebar {
 }
 .neoread-stage[data-theme="dark"],
 .pdf-reading[data-theme="dark"] {
-  --pdf-dark-paper: #2f2c2f;
-  --pdf-dark-ink: #dcd7d2;
+  --pdf-dark-paper: var(--custom-pdf-paper, #2f2c2f);
+  --pdf-dark-ink: var(--custom-pdf-ink, #dcd7d2);
 }
 .neoread-stage[data-theme="dark"][data-dark-contrast="high"],
 .pdf-reading[data-theme="dark"][data-dark-contrast="high"] {
-  --pdf-dark-paper: #000;
-  --pdf-dark-ink: #fff;
+  --pdf-dark-paper: var(--custom-pdf-paper, #000);
+  --pdf-dark-ink: var(--custom-pdf-ink, #fff);
 }
 .neoread-stage[data-theme="dark"] {
   background: var(--pdf-dark-paper);
 }
 .neoread-stage[data-theme="sepia"] {
-  background: #eeede7;
+  background: var(--secondary);
 }
 .neoread-host {
   position: absolute;

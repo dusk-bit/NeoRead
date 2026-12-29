@@ -44,6 +44,11 @@ import {
   parseNeoReadLink,
   type NeoReadLinkTarget,
 } from "../../../packages/neoread-core/src/neoread-link";
+import {
+  resolveActiveColorPalette,
+  safeColorPaletteIds,
+  safeCustomPalettes,
+} from "../../../packages/neoread-core/src/index";
 import { writeClipboardImage, writeClipboardText } from "./clipboard";
 import {
   ProxySettingsService,
@@ -328,15 +333,28 @@ function windowBackground(appearance: unknown, palettes: unknown) {
   const system = appearance !== "light" && appearance !== "sepia";
   const dark =
     appearance === "dark" || (system && nativeTheme.shouldUseDarkColors);
-  if (!dark)
-    return appearance === "sepia" ||
-      (system && option("systemLightMode") === "sepia")
-      ? "#eeede7"
-      : "#ffffff";
+  const contrast: "high" | "soft" =
+    option(appearance === "dark" ? "pdfDarkContrast" : "systemDarkContrast") ===
+    "high"
+      ? "high"
+      : "soft";
+  const mode: "light" | "sepia" | "dark" = dark
+    ? "dark"
+    : appearance === "sepia" ||
+        (system && option("systemLightMode") === "sepia")
+      ? "sepia"
+      : "light";
+  const activePalette = resolveActiveColorPalette({
+    mode,
+    pdfDarkContrast: contrast,
+    colorPalettes: safeColorPaletteIds(option("colorPalettes")),
+    customPalettes: safeCustomPalettes(option("customPalettes")),
+  });
+  if (activePalette) {
+    return dark ? activePalette.colors.background : activePalette.colors.raised;
+  }
+  if (!dark) return mode === "sepia" ? "#eeede7" : "#ffffff";
   // Pure black keeps the neutral dark window; graphite is the default.
-  const contrast = option(
-    appearance === "dark" ? "pdfDarkContrast" : "systemDarkContrast",
-  );
   return contrast === "high" ? "#171717" : "#211e21";
 }
 // Long papers wait for the reader's choice. The renderer refers to them by
