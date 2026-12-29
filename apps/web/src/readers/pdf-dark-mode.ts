@@ -139,6 +139,41 @@ export function adaptPDFColor(
   return tint ? rgb.map((value, channel) => tint[channel][value]) : rgb;
 }
 
+/** Map light/sepia PDF colors natively at draw time (no CSS blend overhead). */
+function adaptLightPDFColor(
+  r: number,
+  g: number,
+  b: number,
+  tint: PDFDarkTint,
+): [number, number, number] {
+  const paperRgb = hexToRgb(tint.background);
+  const inkRgb = hexToRgb(tint.foreground);
+  const t = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const grayMapped: [number, number, number] = [
+    Math.round(inkRgb[0] + (paperRgb[0] - inkRgb[0]) * t),
+    Math.round(inkRgb[1] + (paperRgb[1] - inkRgb[1]) * t),
+    Math.round(inkRgb[2] + (paperRgb[2] - inkRgb[2]) * t),
+  ];
+  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+  if (chroma <= 14) return grayMapped;
+  const paperTinted: [number, number, number] = [
+    Math.round((r * paperRgb[0]) / 255),
+    Math.round((g * paperRgb[1]) / 255),
+    Math.round((b * paperRgb[2]) / 255),
+  ];
+  const weight = Math.min(1, (chroma - 14) / 34);
+  return [
+    Math.round(grayMapped[0] + (paperTinted[0] - grayMapped[0]) * weight),
+    Math.round(grayMapped[1] + (paperTinted[1] - grayMapped[1]) * weight),
+    Math.round(grayMapped[2] + (paperTinted[2] - grayMapped[2]) * weight),
+  ];
+}
+
+const DEFAULT_SEPIA_PDF_TINT: PDFDarkTint = {
+  background: "#f7f6f2",
+  foreground: "#2e2c29",
+};
+
 /** Consumed by the pinned PDF.js patch, entirely on the renderer thread. */
 export interface PDFObjectColors {
   background: string;
@@ -147,9 +182,46 @@ export interface PDFObjectColors {
 }
 const palettes = new Map<string, PDFObjectColors>();
 export function pdfObjectColors(theme: ReaderTheme): PDFObjectColors | null {
-  if (theme.mode !== "dark") return null;
-  const contrast = theme.pdfDarkContrast ?? "soft";
   const active = resolveActiveColorPalette(theme);
+  if (theme.mode !== "dark") {
+    const lightTint: PDFDarkTint | undefined = active
+      ? {
+          background: active.colors.background,
+          foreground: active.colors.foreground,
+        }
+      : theme.mode === "sepia"
+        ? DEFAULT_SEPIA_PDF_TINT
+        : undefined;
+    if (!lightTint) return null;
+    const key = `light:${lightTint.background}:${lightTint.foreground}`;
+    let palette = palettes.get(key);
+    if (!palette) {
+      const colors = new Map<string, string>();
+      palette = {
+        background: lightTint.background,
+        foreground: lightTint.foreground,
+        mapColor(color) {
+          const cached = colors.get(color);
+          if (cached) return cached;
+          if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+          const rgb = [1, 3, 5].map((offset) =>
+            parseInt(color.slice(offset, offset + 2), 16),
+          );
+          const mapped = adaptLightPDFColor(rgb[0], rgb[1], rgb[2], lightTint);
+          const result =
+            "#" +
+            mapped
+              .map((channel) => channel.toString(16).padStart(2, "0"))
+              .join("");
+          if (colors.size < 4096) colors.set(color, result);
+          return result;
+        },
+      };
+      palettes.set(key, palette);
+    }
+    return palette;
+  }
+  const contrast = theme.pdfDarkContrast ?? "soft";
   const customTint: PDFDarkTint | undefined = active
     ? { background: active.colors.background, foreground: active.colors.foreground }
     : undefined;

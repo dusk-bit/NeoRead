@@ -23,4 +23,16 @@ it("maps solid paper and ink once per palette and keeps transparent colors", () 
   expect(mocha.foreground).toBe("#cdd6f4");
   expect(mocha.mapColor("#ffffff")).toBe("#1e1e2e");
   expect(mocha.mapColor("#000000")).toBe("#cdd6f4");
+
+  // Sepia and custom light palettes tint PDF paper and soften black ink natively.
+  const matcha = pdfObjectColors({
+    ...defaultTheme,
+    mode: "sepia",
+    colorPalettes: { sepia: "matcha-paper" },
+  })!;
+  expect(matcha.background).toBe("#edf2ea");
+  expect(matcha.foreground).toBe("#2d3830");
+  expect(matcha.mapColor("#ffffff")).toBe("#edf2ea");
+  expect(matcha.mapColor("#000000")).toBe("#2d3830");
+  expect(matcha.mapColor("#0066cc")).not.toBe("#2d3830");
 });

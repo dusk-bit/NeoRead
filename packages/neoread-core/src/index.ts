@@ -617,7 +617,7 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     colors: {
       chrome: "#e9dec8",
       background: "#f5eedc",
-      foreground: "#2e261d",
+      foreground: "#382f25",
       raised: "#ece3cd",
       control: "#e2d7bc",
       border: "#dcd0b5",
@@ -636,7 +636,7 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     colors: {
       chrome: "#dfe7dc",
       background: "#edf2ea",
-      foreground: "#222c24",
+      foreground: "#2d3830",
       raised: "#e3ebe0",
       control: "#d6e1d2",
       border: "#ccd8c8",
@@ -655,7 +655,7 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     colors: {
       chrome: "#ebe7de",
       background: "#faf8f4",
-      foreground: "#24221f",
+      foreground: "#302d28",
       raised: "#f2efe8",
       control: "#e7e3da",
       border: "#e7e3da",
@@ -674,7 +674,7 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     colors: {
       chrome: "#eee8d5",
       background: "#fdf6e3",
-      foreground: "#36454a",
+      foreground: "#3b4b50",
       raised: "#f4edd9",
       control: "#e8e0cc",
       border: "#dfd7c3",
@@ -693,7 +693,7 @@ export const BUILTIN_COLOR_PALETTES: readonly ColorPalette[] = [
     colors: {
       chrome: "#e7ecef",
       background: "#f4f7f8",
-      foreground: "#1f2a30",
+      foreground: "#2b363c",
       raised: "#ebf0f2",
       control: "#dfe6ea",
       border: "#d4dde2",

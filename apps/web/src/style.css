@@ -1397,27 +1397,14 @@ body[data-resizing] .library-sidebar {
   border: 0 !important;
   box-shadow: 0 1px 8px #0000000f;
 }
-/* Blend pure-white PDF pages onto the active warm/tinted paper surface so sepia
-   and custom light palettes tint the reading page itself without harsh glare.
-   Set the backdrop on .canvasWrapper too because it establishes isolation. */
-.pdf-container[data-theme="sepia"] .pdfViewer .page,
-.pdf-container[data-theme="sepia"] .canvasWrapper,
-:root[data-custom-palette] .pdf-container[data-theme="light"] .pdfViewer .page,
-:root[data-custom-palette] .pdf-container[data-theme="light"] .canvasWrapper {
-  background: var(--background);
-}
+/* Tinted paper backdrop while pages load; ink & paper colors are drawn natively
+   by PDF.js pageColors without CSS mix-blend-mode so scrolling stays 120fps. */
 .pdf-container[data-theme="sepia"] .pdfViewer .page,
 :root[data-custom-palette] .pdf-container[data-theme="light"] .pdfViewer .page {
+  background: var(--background);
   box-shadow:
     0 1px 3px rgb(0 0 0 / 5%),
     0 6px 20px rgb(0 0 0 / 4%);
-}
-.pdf-container[data-theme="sepia"] .canvasWrapper > canvas,
-:root[data-custom-palette]
-  .pdf-container[data-theme="light"]
-  .canvasWrapper
-  > canvas {
-  mix-blend-mode: multiply;
 }
 .pdf-container[data-theme="dark"] .pdfViewer .page {
   background: var(--pdf-dark-paper, #2f2c2f);
@@ -1635,7 +1622,8 @@ body[data-resizing] .library-sidebar {
   z-index: 20;
   white-space: nowrap;
 }
-/* Floating annotation tools, docked to one edge of the reading area. */
+/* Floating annotation tools, docked to one edge of the reading area.
+   Avoid backdrop-filter over scrolling PDF canvases to keep scroll animations smooth. */
 .annotation-tool-dock {
   position: absolute;
   z-index: 15;
@@ -1643,14 +1631,13 @@ body[data-resizing] .library-sidebar {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  background: color-mix(in srgb, var(--popover) 78%, transparent);
-  backdrop-filter: blur(12px);
-  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--popover) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
   border-radius: 999px;
-  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 7%);
   transform: translateX(-50%);
   opacity: 0.45;
-  transition: opacity 180ms ease;
+  transition: opacity 160ms ease;
 }
 .annotation-tool-dock:hover,
 .annotation-tool-dock:focus-within {
